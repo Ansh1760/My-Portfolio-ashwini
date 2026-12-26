@@ -1,11 +1,11 @@
 import React, { useRef, useEffect, useState, useMemo } from "react";
 import { ArrowUpRight, ArrowLeft, ArrowRight } from "lucide-react";
 
-import byteboundImg from "../assets/Byteboundbanner.png";
-import project2 from "../assets/bgremove.png";
-import project3 from "../assets/project3.png";
-import project4 from "../assets/project4.png";
-import project5 from "../assets/project5.png";
+import byteboundImg from "../assets/Byteboundbanner.webp";
+import project2 from "../assets/bgremove.webp";
+import project3 from "../assets/project3.webp";
+import project4 from "../assets/project4.webp";
+import project5 from "../assets/project5.webp";
 
 const AUTO_SCROLL_SPEED = 22; // slow, smooth continuous drift (px/sec)
 const DEFAULT_STEP_PX = 340;
