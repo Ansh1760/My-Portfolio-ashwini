@@ -1,11 +1,19 @@
 import React, { useState, useEffect } from "react";
 import profileImg from "../assets/home.jpeg";
-import { Mail, Download, ArrowUpRight } from "lucide-react";
+import { Mail, Phone, Download, ArrowUpRight } from "lucide-react";
 
-import resume from "../assets/Ashwini_Tripathi_Resume.pdf";
+import resume from "../assets/Ashwinii_Tripathi_Resume.pdf";
 
 const LEETCODE_USERNAME = "Ansh1760";
 const GITHUB_USERNAME = "Ansh1760";
+const NAMES = ["Ashwini Tripathi", "अश्विनी त्रिपाठी"];
+const ROLES = [
+  "Full Stack Developer",
+  "AI / ML Engineer",
+  "DSA Learner",
+  "Problem Solver",
+  "Event & Team Management",
+];
 
 function Home() {
   const [leetcodeSolved, setLeetcodeSolved] = useState(null);
@@ -13,13 +21,10 @@ function Home() {
   const [currentRole, setCurrentRole] = useState(0);
   const [currentName, setCurrentName] = useState(0);
 
-  const names = ["Ashwini Tripathi", "अश्विनी त्रिपाठी"];
-  const roles = ["Full Stack Developer", "AI / ML Engineer", "DSA Learner", "Problem Solver"];
-
   useEffect(() => {
     const interval = setInterval(() => {
-      setCurrentRole((prev) => (prev + 1) % roles.length);
-      setCurrentName((prev) => (prev + 1) % names.length);
+      setCurrentRole((prev) => (prev + 1) % ROLES.length);
+      setCurrentName((prev) => (prev + 1) % NAMES.length);
     }, 3000);
     return () => clearInterval(interval);
   }, []);
@@ -110,21 +115,22 @@ function Home() {
             </span>
 
             <h1 className="font-display text-[2.2rem] sm:text-[2.8rem] md:text-[3.4rem] leading-tight text-[#ECEAE3] rise-in">
-              {names[currentName]}
+              {NAMES[currentName]}
               <span className="caret h-[0.85em] align-middle" />
             </h1>
 
             <div className="font-mono-ui text-sm text-[#8A8F9E] rise-in">
               <span className="text-[#D4A24C]">role</span>
               <span className="text-[#8A8F9E]">: </span>
-              <span className="text-[#6EC9B8]">"{roles[currentRole]}"</span>
+              <span className="text-[#6EC9B8]">"{ROLES[currentRole]}"</span>
             </div>
 
             <div className="w-10 h-[1px] bg-[#232937] mx-auto md:mx-0" />
 
-            <p className="font-body text-[#8A8F9E] text-sm leading-relaxed md:max-w-[440px] rise-in">
-              Building scalable, thoughtful applications — and sharpening problem-solving
-              skills through consistent DSA practice on LeetCode.
+            <p className="font-body text-[#8A8F9E] text-sm leading-relaxed md:max-w-[480px] rise-in">
+              Building scalable, thoughtful applications — sharpening problem-solving
+              skills through consistent DSA practice on LeetCode, alongside hands-on
+              experience in event management and team management.
             </p>
 
             {/* SIGNATURE: terminal-style live stats panel */}
@@ -188,13 +194,22 @@ function Home() {
             </div>
 
             {/* BUTTONS */}
-            <div className="flex flex-col sm:flex-row gap-3 mt-1 rise-in">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 mt-1 rise-in">
               <a
                 href="mailto:tripathiansh1760@gmail.com"
                 className="font-mono-ui flex items-center justify-center gap-2 border border-[#232937] text-[#ECEAE3] px-5 py-2.5 text-sm hover:border-[#6EC9B8] hover:text-[#6EC9B8] transition-colors"
               >
                 <Mail size={14} />
                 Hire Me
+              </a>
+
+              <a
+                href="tel:+919696901760"
+                aria-label="Call 9696901760"
+                className="font-mono-ui flex items-center justify-center gap-2 border border-[#232937] text-[#ECEAE3] px-5 py-2.5 text-sm hover:border-[#6EC9B8] hover:text-[#6EC9B8] transition-colors"
+              >
+                <Phone size={14} className="text-[#6EC9B8]" />
+                9696901760
               </a>
 
               <a

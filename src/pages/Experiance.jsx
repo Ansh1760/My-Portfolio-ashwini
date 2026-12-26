@@ -1,32 +1,34 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef } from "react";
+import { ArrowUpRight, FileText } from "lucide-react";
+
+const dhipycareCertificateModules = import.meta.glob(
+  "../assets/dhipycare-completion-certificate.pdf",
+  { eager: true, import: "default" }
+);
+
+const dhipycareCertificateUrl =
+  Object.values(dhipycareCertificateModules)[0] || null;
 
 const experienceData = [
   {
-    slug: "co-founder/bytebound",
-    title: "Co-Founder — ByteBound",
-    duration: "2024 – Present",
-    type: "startup",
-    active: true,
+    slug: "intern/dhipycare",
+    title: "Web Developer Intern — Dhipycare",
+    duration: "6 May 2026 – 6 Nov 2026",
+    type: "internship",
+    active: false,
     description:
-      "Co-founded ByteBound and built modern web solutions for individuals and organizations. Managed requirements gathering, development, deployment, and client communication.",
+      "Completed a 6-month Work from Home (WFH) Web Developer Internship at Dhipycare Private Limited, Lucknow. Contributed to assigned web development and design tasks while delivering project work on schedule.",
+    certificateUrl: dhipycareCertificateUrl,
+    hasCertificateAction: true,
   },
   {
-    slug: "media-web/dcse-srmu",
-    title: "Media & Web Management — DCSE Dept, SRMU",
+    slug: "media-coordinator/srmu",
+    title: "Media Coordinator — Shri Ramswaroop Memorial University (SRMU)",
     duration: "2025 – Present",
     type: "institution",
     active: true,
     description:
       "Managing digital media and departmental web presence. Designing, updating, and maintaining official platforms while coordinating with faculty and internal teams.",
-  },
-  {
-    slug: "freelance/web-dev",
-    title: "Freelance Web Developer",
-    duration: "Ongoing",
-    type: "freelance",
-    active: true,
-    description:
-      "Developed responsive, performance-focused websites for clients. Delivered complete solutions from design to deployment.",
   },
   {
     slug: "event/sih-2025",
@@ -40,13 +42,23 @@ const experienceData = [
 ];
 
 const typeAccent = {
-  startup: "#D4A24C",
+  internship: "#D4A24C",
   institution: "#6EC9B8",
-  freelance: "#6EC9B8",
   event: "#8A8F9E",
 };
 
-const ExperienceCard = ({ slug, title, duration, type, active, description, index, isLast }) => {
+const ExperienceCard = ({
+  slug,
+  title,
+  duration,
+  type,
+  active,
+  description,
+  certificateUrl,
+  hasCertificateAction,
+  index,
+  isLast,
+}) => {
   const ref = useRef(null);
   const accent = typeAccent[type] || "#6EC9B8";
 
@@ -93,12 +105,42 @@ const ExperienceCard = ({ slug, title, duration, type, active, description, inde
         {description}
       </p>
 
-      <span
-        className="inline-block text-[10.5px] tracking-[0.06em] uppercase px-2 py-[3px] border"
-        style={{ color: accent, borderColor: accent + "55" }}
-      >
-        [{type}]
-      </span>
+      <div className="flex flex-wrap items-center gap-3">
+        <span
+          className="inline-block text-[10.5px] tracking-[0.06em] uppercase px-2 py-[3px] border"
+          style={{ color: accent, borderColor: accent + "55" }}
+        >
+          [{type}]
+        </span>
+
+        {hasCertificateAction &&
+          (certificateUrl ? (
+            <a
+              href={certificateUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-[11.5px] sm:text-[12px] px-3 py-1.5 border border-[#D4A24C]/60 bg-[#0B0F19] text-[#ECEAE3] hover:border-[#D4A24C] hover:text-[#D4A24C] transition-colors"
+            >
+              <FileText size={13} className="text-[#D4A24C]" />
+              <span>View Internship Completion Certificate</span>
+              <ArrowUpRight size={13} />
+            </a>
+          ) : (
+            <button
+              type="button"
+              disabled
+              aria-disabled="true"
+              title="Certificate file not uploaded yet (src/assets/dhipycare-completion-certificate.pdf)"
+              className="inline-flex items-center gap-1.5 text-[11.5px] sm:text-[12px] px-3 py-1.5 border border-[#232937] bg-[#0B0F19]/60 text-[#5C6272] cursor-not-allowed"
+            >
+              <FileText size={13} />
+              <span>View Internship Completion Certificate</span>
+              <span className="text-[10px] uppercase tracking-[0.05em] text-[#5C6272] border-l border-[#232937] pl-2 ml-0.5">
+                Unavailable
+              </span>
+            </button>
+          ))}
+      </div>
     </div>
   );
 };

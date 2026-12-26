@@ -1,17 +1,16 @@
-import React, { useRef, useEffect, useState } from "react";
+import React, { useRef, useEffect, useState, useMemo } from "react";
 import { ArrowUpRight, ArrowLeft, ArrowRight } from "lucide-react";
-import { Swiper, SwiperSlide } from "swiper/react";
-import { Navigation, Pagination } from "swiper/modules";
-
-import "swiper/css";
-import "swiper/css/navigation";
-import "swiper/css/pagination";
 
 import byteboundImg from "../assets/Byteboundbanner.png";
 import project2 from "../assets/bgremove.png";
 import project3 from "../assets/project3.png";
 import project4 from "../assets/project4.png";
 import project5 from "../assets/project5.png";
+
+const AUTO_SCROLL_SPEED = 22; // slow, smooth continuous drift (px/sec)
+const DEFAULT_STEP_PX = 340;
+const STEP_DURATION_MS = 320;
+const DRAG_THRESHOLD_PX = 6;
 
 const projects = [
   {
@@ -64,14 +63,23 @@ const domainFromUrl = (url) => {
   }
 };
 
-const ProjectCard = ({ title, tag, description, live, image }) => (
-  <div className="group flex flex-col h-full border border-[#232937] bg-[#131826] overflow-hidden transition-colors duration-200 hover:border-[#6EC9B8]/50">
+const ProjectCard = ({ title, tag, description, live, image, onHoverChange, suppressClickRef }) => (
+  <div
+    onPointerEnter={(e) => {
+      if (e.pointerType !== "touch") onHoverChange?.(true);
+    }}
+    onPointerLeave={(e) => {
+      if (e.pointerType !== "touch") onHoverChange?.(false);
+    }}
+    className="group w-[265px] sm:w-[305px] md:w-[320px] shrink-0 flex flex-col h-auto border border-[#232937] bg-[#131826] overflow-hidden transition-colors duration-200 hover:border-[#6EC9B8]/50"
+  >
     {/* Image */}
-    <div className="relative h-[190px] overflow-hidden bg-[#0B0F19] border-b border-[#232937]">
+    <div className="relative h-[175px] sm:h-[190px] overflow-hidden bg-[#0B0F19] border-b border-[#232937]">
       <img
         src={image}
         alt={title}
-        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+        draggable={false}
+        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 select-none"
       />
       <div className="absolute top-2.5 left-2.5 font-mono-ui text-[10px] flex items-center gap-1.5 bg-[#0B0F19]/85 border border-[#232937] px-2 py-1">
         <span className="w-1.5 h-1.5 rounded-full bg-[#6EC9B8]" />
@@ -80,12 +88,12 @@ const ProjectCard = ({ title, tag, description, live, image }) => (
     </div>
 
     {/* Content */}
-    <div className="flex flex-col flex-1 p-5">
-      <div className="flex items-start justify-between gap-3 mb-2">
-        <h3 className="font-display text-[#ECEAE3] text-[1.05rem] font-normal leading-snug">
+    <div className="flex flex-col flex-1 p-4 sm:p-5">
+      <div className="flex items-start justify-between gap-2.5 mb-2">
+        <h3 className="font-display text-[#ECEAE3] text-[1.02rem] sm:text-[1.05rem] font-normal leading-snug">
           {title}
         </h3>
-        <span className="font-mono-ui shrink-0 text-[10px] tracking-[0.06em] uppercase text-[#D4A24C] border border-[#D4A24C]/40 px-2 py-[3px] whitespace-nowrap">
+        <span className="font-mono-ui shrink-0 text-[10px] tracking-[0.06em] uppercase text-[#D4A24C] border border-[#D4A24C]/40 px-2 py-[3px] whitespace-nowrap max-w-[130px] truncate">
           {tag}
         </span>
       </div>
@@ -98,6 +106,9 @@ const ProjectCard = ({ title, tag, description, live, image }) => (
         href={live}
         target="_blank"
         rel="noopener noreferrer"
+        onClick={(e) => {
+          if (suppressClickRef?.current) e.preventDefault();
+        }}
         className="font-mono-ui inline-flex items-center gap-1.5 text-[12.5px] text-[#8A8F9E] w-fit border-b border-[#232937] pb-[3px] transition-colors duration-200 hover:text-[#6EC9B8] hover:border-[#6EC9B8]"
       >
         <span className="text-[#D4A24C]">$</span> open {domainFromUrl(live)}
@@ -108,10 +119,26 @@ const ProjectCard = ({ title, tag, description, live, image }) => (
 );
 
 function Projects() {
-  const prevRef = useRef(null);
-  const nextRef = useRef(null);
   const sectionRef = useRef(null);
+  const trackRef = useRef(null);
+  const firstCycleRef = useRef(null);
+
+  const offsetRef = useRef(0);
+  const cycleWidthRef = useRef(0);
+  const pausedRef = useRef(false);
+  const draggingRef = useRef(false);
+  const suppressClickRef = useRef(false);
+  const stepAnimRef = useRef(null);
+  const reducedMotionRef = useRef(false);
+
   const [visible, setVisible] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
+
+  const cycleItems = useMemo(() => projects, []);
+
+  useEffect(() => {
+    pausedRef.current = isPaused;
+  }, [isPaused]);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -124,6 +151,127 @@ function Projects() {
     return () => observer.disconnect();
   }, []);
 
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    reducedMotionRef.current = Boolean(mq?.matches);
+
+    const handleChange = (e) => {
+      reducedMotionRef.current = e.matches;
+    };
+    mq?.addEventListener?.("change", handleChange);
+    return () => mq?.removeEventListener?.("change", handleChange);
+  }, []);
+
+  useEffect(() => {
+    if (!firstCycleRef.current) return undefined;
+
+    const measure = () => {
+      if (firstCycleRef.current) {
+        cycleWidthRef.current = firstCycleRef.current.getBoundingClientRect().width;
+      }
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(firstCycleRef.current);
+
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    let rafId = 0;
+    let lastTime = performance.now();
+
+    const applyTransform = () => {
+      const cycleW = cycleWidthRef.current;
+      if (cycleW > 0) {
+        while (offsetRef.current >= cycleW) offsetRef.current -= cycleW;
+        while (offsetRef.current < 0) offsetRef.current += cycleW;
+      }
+      if (trackRef.current) {
+        trackRef.current.style.transform = `translate3d(${-offsetRef.current}px, 0, 0)`;
+      }
+    };
+
+    const tick = (now) => {
+      const dt = Math.min(now - lastTime, 64);
+      lastTime = now;
+
+      if (stepAnimRef.current) {
+        const anim = stepAnimRef.current;
+        const elapsed = now - anim.startTime;
+        const progress = Math.min(elapsed / anim.duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        offsetRef.current = anim.startOffset + anim.delta * eased;
+        if (progress >= 1) {
+          stepAnimRef.current = null;
+        }
+      } else if (!pausedRef.current && !draggingRef.current && !reducedMotionRef.current) {
+        offsetRef.current += (AUTO_SCROLL_SPEED * dt) / 1000;
+      }
+
+      applyTransform();
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, []);
+
+  const handleManualStep = (direction) => {
+    const firstCard = firstCycleRef.current?.firstElementChild;
+    const stepDistance = firstCard
+      ? firstCard.getBoundingClientRect().width + 20
+      : DEFAULT_STEP_PX;
+    const delta = direction * stepDistance;
+
+    if (reducedMotionRef.current) {
+      offsetRef.current += delta;
+      return;
+    }
+
+    stepAnimRef.current = {
+      startOffset: offsetRef.current,
+      delta,
+      startTime: performance.now(),
+      duration: STEP_DURATION_MS,
+    };
+  };
+
+  const handlePointerDown = (e) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+
+    stepAnimRef.current = null;
+    draggingRef.current = true;
+    suppressClickRef.current = false;
+
+    const startX = e.clientX;
+    const startOffset = offsetRef.current;
+
+    const handlePointerMove = (moveEvent) => {
+      const dx = moveEvent.clientX - startX;
+      if (Math.abs(dx) > DRAG_THRESHOLD_PX) {
+        suppressClickRef.current = true;
+      }
+      offsetRef.current = startOffset - dx;
+    };
+
+    const handlePointerUp = () => {
+      draggingRef.current = false;
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", handlePointerUp);
+      window.removeEventListener("pointercancel", handlePointerUp);
+      window.setTimeout(() => {
+        suppressClickRef.current = false;
+      }, 40);
+    };
+
+    window.addEventListener("pointermove", handlePointerMove, { passive: true });
+    window.addEventListener("pointerup", handlePointerUp);
+    window.addEventListener("pointercancel", handlePointerUp);
+  };
+
   return (
     <>
       <style>{`
@@ -132,18 +280,6 @@ function Projects() {
         .font-display { font-family: 'Fraunces', serif; }
         .font-mono-ui { font-family: 'IBM Plex Mono', monospace; }
         .font-body { font-family: 'Inter', sans-serif; }
-
-        .projects-swiper .swiper-slide { height: auto; }
-        .projects-swiper .swiper-pagination { bottom: 0; }
-        .projects-swiper .swiper-pagination-bullet {
-          background: #232937;
-          opacity: 1;
-          width: 6px;
-          height: 6px;
-        }
-        .projects-swiper .swiper-pagination-bullet-active {
-          background: #D4A24C;
-        }
       `}</style>
 
       <section
@@ -183,71 +319,83 @@ function Projects() {
 
             {/* Custom nav arrows */}
             <div className="flex gap-2">
-              {[prevRef, nextRef].map((ref, i) => (
-                <button
-                  key={i}
-                  ref={ref}
-                  className="w-9 h-9 border border-[#232937] bg-[#131826] flex items-center justify-center transition-colors duration-200 hover:border-[#D4A24C] hover:bg-[#D4A24C] group/nav"
-                >
-                  {i === 0 ? (
-                    <ArrowLeft
-                      size={15}
-                      className="text-[#8A8F9E] group-hover/nav:text-[#0B0F19] transition-colors"
-                    />
-                  ) : (
-                    <ArrowRight
-                      size={15}
-                      className="text-[#8A8F9E] group-hover/nav:text-[#0B0F19] transition-colors"
-                    />
-                  )}
-                </button>
-              ))}
+              <button
+                type="button"
+                onClick={() => handleManualStep(-1)}
+                aria-label="Previous project"
+                className="w-9 h-9 border border-[#232937] bg-[#131826] flex items-center justify-center transition-colors duration-200 hover:border-[#D4A24C] hover:bg-[#D4A24C] group/nav"
+              >
+                <ArrowLeft
+                  size={15}
+                  className="text-[#8A8F9E] group-hover/nav:text-[#0B0F19] transition-colors"
+                />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleManualStep(1)}
+                aria-label="Next project"
+                className="w-9 h-9 border border-[#232937] bg-[#131826] flex items-center justify-center transition-colors duration-200 hover:border-[#D4A24C] hover:bg-[#D4A24C] group/nav"
+              >
+                <ArrowRight
+                  size={15}
+                  className="text-[#8A8F9E] group-hover/nav:text-[#0B0F19] transition-colors"
+                />
+              </button>
             </div>
           </div>
 
-          {/* prompt line */}
+          {/* prompt line + slow drift indicator */}
           <div
-            className="font-mono-ui text-[12px] sm:text-[13px] text-[#8A8F9E] mb-5"
+            className="flex flex-wrap items-center justify-between gap-2 font-mono-ui text-[12px] sm:text-[13px] text-[#8A8F9E] mb-5"
             style={{
               opacity: visible ? 1 : 0,
               transform: visible ? "translateY(0)" : "translateY(16px)",
               transition: "opacity 0.6s ease 0.1s, transform 0.6s ease 0.1s",
             }}
           >
-            <span className="text-[#D4A24C]">$</span> ls projects/ --deployed
+            <div>
+              <span className="text-[#D4A24C]">$</span> ls projects/ --deployed
+            </div>
+            <div className="text-[11px] text-[#5C6272] flex items-center gap-2">
+              <span
+                className={`w-1.5 h-1.5 rounded-full transition-colors ${
+                  isPaused ? "bg-[#D4A24C]" : "bg-[#6EC9B8]"
+                }`}
+              />
+              <span>{isPaused ? "paused" : "auto-scrolling"}</span>
+            </div>
           </div>
 
-          {/* Swiper */}
+          {/* Continuous slow horizontal carousel */}
           <div
-            className="pb-8"
+            onPointerDown={handlePointerDown}
             style={{
+              touchAction: "pan-y",
               opacity: visible ? 1 : 0,
               transform: visible ? "translateY(0)" : "translateY(24px)",
               transition: "opacity 0.6s ease 0.2s, transform 0.6s ease 0.2s",
             }}
+            className="relative overflow-hidden cursor-grab active:cursor-grabbing select-none pb-2"
           >
-            <Swiper
-              modules={[Navigation, Pagination]}
-              spaceBetween={20}
-              slidesPerView={1}
-              navigation={{ prevEl: prevRef.current, nextEl: nextRef.current }}
-              onBeforeInit={(swiper) => {
-                swiper.params.navigation.prevEl = prevRef.current;
-                swiper.params.navigation.nextEl = nextRef.current;
-              }}
-              pagination={{ clickable: true }}
-              breakpoints={{
-                640: { slidesPerView: 2 },
-                900: { slidesPerView: 3 },
-              }}
-              className="projects-swiper"
-            >
-              {projects.map((project, index) => (
-                <SwiperSlide key={index}>
-                  <ProjectCard {...project} />
-                </SwiperSlide>
+            <div ref={trackRef} className="flex will-change-transform">
+              {[0, 1].map((cycleIndex) => (
+                <div
+                  key={cycleIndex}
+                  ref={cycleIndex === 0 ? firstCycleRef : undefined}
+                  aria-hidden={cycleIndex === 1}
+                  className="flex items-stretch gap-5 pr-5 shrink-0"
+                >
+                  {cycleItems.map((project, index) => (
+                    <ProjectCard
+                      key={`${cycleIndex}-${project.title}-${index}`}
+                      {...project}
+                      onHoverChange={setIsPaused}
+                      suppressClickRef={suppressClickRef}
+                    />
+                  ))}
+                </div>
               ))}
-            </Swiper>
+            </div>
           </div>
         </div>
       </section>

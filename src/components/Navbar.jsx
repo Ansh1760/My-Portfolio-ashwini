@@ -17,6 +17,7 @@ function Navbar() {
     { label: "experience", href: "#experience" },
     { label: "skills", href: "#skills" },
     { label: "projects", href: "#projects" },
+    { label: "certifications", href: "#certifications" },
     { label: "contact", href: "#contact" },
   ];
 
@@ -62,13 +63,13 @@ function Navbar() {
             </a>
 
             {/* DESKTOP NAV */}
-            <div className="hidden md:flex items-center gap-7">
+            <div className="hidden md:flex items-center gap-4 lg:gap-7">
               {navItems.map((item) => (
                 <a
                   key={item.label}
                   href={item.href}
                   onClick={(e) => handleNavClick(e, item.href)}
-                  className="relative group text-[13px] text-[#8A8F9E] transition-colors"
+                  className="relative group text-[13px] text-[#8A8F9E] transition-colors whitespace-nowrap"
                 >
                   <span className="text-[#5C6272] group-hover:text-[#D4A24C] transition-colors">
                     ~/
